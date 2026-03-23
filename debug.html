@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Debug - INMOBASE</title>
+    <style>
+        body { font-family: monospace; padding: 2rem; background: #111; color: #0f0; }
+        .error { color: #f00; }
+        .ok { color: #0f0; }
+        .warn { color: #ff0; }
+        h2 { color: #fff; border-bottom: 1px solid #333; padding-bottom: 0.5rem; }
+        pre { background: #1a1a1a; padding: 1rem; border-radius: 4px; white-space: pre-wrap; word-break: break-all; }
+    </style>
+</head>
+<body>
+<h1>🔍 Panel de Diagnóstico - INMOBASE</h1>
+
+<h2>1. Carga de Supabase</h2>
+<div id="supabase-check"></div>
+
+<h2>2. Sesión de usuario</h2>
+<div id="session-check"></div>
+
+<h2>3. Tablas de base de datos</h2>
+<div id="tables-check"></div>
+
+<h2>4. Errores detectados</h2>
+<div id="errors-list"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://jvrlsghrdvnzipcodaht.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp2cmxzZ2hyZHZuemlwY29kYWh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMzI2MjksImV4cCI6MjA4ODkwODYyOX0.R3ng1pn3Tc9MwucFtPvx3wPgi32pgIISrJt2djk9E6A';
+
+const log = (el, msg, type='ok') => {
+    document.getElementById(el).innerHTML += `<p class="${type}">${msg}</p>`;
+};
+
+(async () => {
+    // 1. Check Supabase loaded
+    if (typeof window.supabase !== 'undefined') {
+        log('supabase-check', '✅ Librería Supabase cargada correctamente');
+    } else {
+        log('supabase-check', '❌ ERROR: La librería Supabase NO se cargó. Comprueba la conexión a internet.', 'error');
+        return;
+    }
+
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    log('supabase-check', '✅ Cliente Supabase creado. URL: ' + SUPABASE_URL);
+
+    // 2. Check session
+    try {
+        const { data: { session }, error } = await client.auth.getSession();
+        if (error) {
+            log('session-check', '❌ Error al obtener sesión: ' + JSON.stringify(error), 'error');
+        } else if (!session) {
+            log('session-check', '⚠️ No hay sesión activa. Debes iniciar sesión primero.', 'warn');
+            log('session-check', '→ <a href="login.html" style="color:#ff0">Ir a login.html</a>', 'warn');
+        } else {
+            log('session-check', '✅ Sesión activa. Usuario: ' + session.user.email);
+            log('session-check', '   ID: ' + session.user.id);
+        }
+    } catch(e) {
+        log('session-check', '❌ Excepción: ' + e.message, 'error');
+    }
+
+    // 3. Check tables
+    const tables = ['clients', 'properties', 'collaborators', 'private_sellers'];
+    for (const table of tables) {
+        try {
+            const { data, error, count } = await client.from(table).select('*', { count: 'exact', head: true });
+            if (error) {
+                log('tables-check', `❌ Tabla "${table}": ERROR - ${error.message} (código: ${error.code})`, 'error');
+                if (error.code === '42501') {
+                    log('tables-check', `   → Problema de permisos RLS. Ve a Supabase → Authentication → Policies y activa acceso para la tabla "${table}"`, 'warn');
+                }
+                if (error.code === '42P01') {
+                    log('tables-check', `   → La tabla "${table}" NO EXISTE en Supabase. Debes crearla.`, 'warn');
+                }
+            } else {
+                log('tables-check', `✅ Tabla "${table}": accesible (${count ?? '?'} filas)`);
+            }
+        } catch(e) {
+            log('tables-check', `❌ Tabla "${table}": Excepción - ${e.message}`, 'error');
+        }
+    }
+
+    // 4. Check DOM elements that app.js needs
+    log('errors-list', '<b>Este archivo debug.html es independiente de index.html.</b><br>Para ver errores de index.html abre la Consola del navegador (F12) en index.html y copia los mensajes en rojo aquí.', 'warn');
+})();
+</script>
+</body>
+</html>

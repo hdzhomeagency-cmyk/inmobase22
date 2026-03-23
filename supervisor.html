@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INMOBASE — Panel Responsable</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface2: #263348;
+            --border: #2d3f55;
+            --text: #f1f5f9;
+            --muted: #64748b;
+            --blue: #3b82f6;
+            --green: #10b981;
+            --orange: #f97316;
+            --yellow: #f59e0b;
+            --purple: #8b5cf6;
+            --red: #ef4444;
+        }
+
+        html, body { height: 100%; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+
+        /* ── LAYOUT ── */
+        .app-shell { display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 220px;
+            flex-shrink: 0;
+            background: #080f1d;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+        }
+        .sidebar-logo {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 1.25rem 1.25rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-logo-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--blue), #6366f1);
+            border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .sidebar-logo-text { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.08em; }
+        .sidebar-logo-sub { font-size: 0.62rem; color: var(--muted); }
+
+        .sidebar-nav { flex: 1; padding: 1rem 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; overflow-y: auto; }
+        .nav-section-label {
+            font-size: 0.62rem; font-weight: 700; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 0.1em;
+            padding: 0.6rem 0.5rem 0.3rem;
+        }
+        .nav-btn {
+            display: flex; align-items: center; gap: 0.65rem;
+            padding: 0.55rem 0.75rem;
+            border: none; background: none; cursor: pointer;
+            border-radius: 0.5rem; width: 100%; text-align: left;
+            font-family: 'Inter', sans-serif; font-size: 0.83rem; font-weight: 500;
+            color: var(--muted); transition: background 0.15s, color 0.15s;
+        }
+        .nav-btn:hover { background: var(--surface); color: var(--text); }
+        .nav-btn.active { background: rgba(59,130,246,0.15); color: var(--blue); font-weight: 600; }
+        .nav-btn.active svg { stroke: var(--blue); }
+
+        .sidebar-footer { padding: 0.75rem; border-top: 1px solid var(--border); }
+        .sidebar-user { font-size: 0.75rem; color: var(--muted); padding: 0.5rem 0.5rem 0.75rem; }
+        .sidebar-user strong { display: block; color: var(--text); font-size: 0.82rem; }
+        .btn-logout {
+            display: flex; align-items: center; gap: 0.5rem;
+            width: 100%; padding: 0.5rem 0.75rem;
+            border: none; background: none; cursor: pointer;
+            color: var(--red); font-family: 'Inter', sans-serif; font-size: 0.8rem; font-weight: 500;
+            border-radius: 0.4rem; transition: background 0.15s;
+        }
+        .btn-logout:hover { background: rgba(239,68,68,0.1); }
+
+        /* Main content */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .topbar {
+            height: 54px; flex-shrink: 0;
+            background: #080f1d; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 1.75rem;
+        }
+        .topbar-title { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+        .topbar-actions { display: flex; align-items: center; gap: 0.75rem; }
+        .badge-resp {
+            font-size: 0.67rem; font-weight: 700; padding: 0.18rem 0.6rem;
+            border-radius: 9999px; background: rgba(139,92,246,0.15);
+            color: #a78bfa; border: 1px solid rgba(139,92,246,0.3);
+        }
+
+        .tab-area { flex: 1; overflow-y: auto; padding: 1.5rem 1.75rem; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* ── GENERIC COMPONENTS ── */
+        .section-title {
+            font-size: 1.05rem; font-weight: 700;
+            margin-bottom: 1.1rem; color: var(--text);
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 0.875rem; padding: 1.25rem;
+        }
+        .card-sm {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 0.875rem; padding: 1rem;
+        }
+        .cards-grid { display: grid; gap: 1rem; }
+        .g2 { grid-template-columns: 1fr 1fr; }
+        .g3 { grid-template-columns: repeat(3, 1fr); }
+        .g4 { grid-template-columns: repeat(4, 1fr); }
+        .g2x { grid-template-columns: 2fr 1fr; }
+
+        .kpi-val { font-size: 2.25rem; font-weight: 800; line-height: 1; }
+        .kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--text); margin-top: 0.3rem; }
+        .kpi-sub { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+
+        /* Period tabs */
+        .period-tabs { display: flex; gap: 0.35rem; background: var(--surface2); border-radius: 0.5rem; padding: 0.25rem; margin-bottom: 1.25rem; width: fit-content; }
+        .period-btn {
+            padding: 0.3rem 0.85rem; border: none; background: transparent; cursor: pointer;
+            font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 500;
+            color: var(--muted); border-radius: 0.35rem; transition: background 0.15s, color 0.15s;
+        }
+        .period-btn.active { background: var(--blue); color: #fff; font-weight: 600; }
+
+        /* Month compare picker */
+        .compare-bar {
+            display: flex; align-items: center; gap: 0.75rem;
+            margin-bottom: 1.25rem; flex-wrap: wrap;
+        }
+        .compare-bar label { font-size: 0.8rem; color: var(--muted); }
+        .compare-bar select, .compare-bar input {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 0.4rem; color: var(--text); padding: 0.3rem 0.6rem;
+            font-size: 0.82rem; font-family: 'Inter', sans-serif;
+        }
+        .btn-sm {
+            padding: 0.35rem 0.85rem; border: none; border-radius: 0.4rem;
+            font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 600;
+            cursor: pointer; transition: opacity 0.15s;
+        }
+        .btn-sm:hover { opacity: 0.85; }
+        .btn-blue { background: var(--blue); color: #fff; }
+        .btn-purple { background: var(--purple); color: #fff; }
+        .btn-red { background: var(--red); color: #fff; }
+        .btn-green { background: var(--green); color: #fff; }
+        .btn-ghost {
+            background: transparent; border: 1px solid var(--border);
+            color: var(--muted); padding: 0.35rem 0.85rem; border-radius: 0.4rem;
+            font-family: 'Inter', sans-serif; font-size: 0.78rem; cursor: pointer;
+        }
+        .btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+
+        /* Tables */
+        .tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        .tbl th { padding: 0.55rem 0.75rem; text-align: left; font-weight: 600; color: var(--muted); background: var(--surface2); font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.04em; }
+        .tbl td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); }
+        .tbl tr:last-child td { border-bottom: none; }
+        .tbl tr:hover td { background: rgba(255,255,255,0.02); }
+
+        /* Bar inline */
+        .bar-wrap { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; margin-top: 3px; }
+        .bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+
+        /* Status pill */
+        .pill {
+            display: inline-block; font-size: 0.65rem; font-weight: 700;
+            padding: 0.1rem 0.5rem; border-radius: 9999px;
+        }
+        .pill-green { background: rgba(16,185,129,0.15); color: var(--green); }
+        .pill-red { background: rgba(239,68,68,0.15); color: var(--red); }
+        .pill-yellow { background: rgba(245,158,11,0.15); color: var(--yellow); }
+        .pill-blue { background: rgba(59,130,246,0.15); color: var(--blue); }
+        .pill-muted { background: rgba(100,116,139,0.15); color: var(--muted); }
+
+        /* Comercial card */
+        .comercial-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 0.875rem; overflow: hidden;
+            transition: border-color 0.2s;
+        }
+        .comercial-card:hover { border-color: var(--blue); }
+        .comercial-card-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+        .comercial-card-body { padding: 1.25rem; }
+        .comercial-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.9rem; flex-shrink: 0;
+        }
+
+        /* User admin row */
+        .user-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.85rem 1rem; border-bottom: 1px solid var(--border);
+        }
+        .user-row:last-child { border-bottom: none; }
+        .user-info { display: flex; align-items: center; gap: 0.85rem; }
+        .user-avatar {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: var(--surface2);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 0.88rem; flex-shrink: 0; border: 1px solid var(--border);
+        }
+        .user-actions { display: flex; gap: 0.5rem; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            z-index: 1000; display: flex; align-items: center; justify-content: center;
+        }
+        .modal-overlay.hidden { display: none; }
+        .modal-box {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 1rem; padding: 1.75rem; width: 480px; max-width: 95vw;
+        }
+        .modal-title { font-size: 1rem; font-weight: 700; margin-bottom: 1.25rem; }
+        .form-group { margin-bottom: 0.9rem; }
+        .form-group label { display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.35rem; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 0.55rem 0.8rem;
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 0.45rem; color: var(--text);
+            font-size: 0.875rem; font-family: 'Inter', sans-serif;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none; border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+        .modal-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.25rem; }
+
+        /* Empty state */
+        .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 0.9rem; }
+        .empty-state svg { margin: 0 auto 1rem; opacity: 0.3; display: block; }
+
+        /* Loading spinner */
+        .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Alert box */
+        .alert { padding: 0.75rem 1rem; border-radius: 0.5rem; font-size: 0.82rem; margin-bottom: 1rem; }
+        .alert-error { background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.25); }
+        .alert-success { background: rgba(16,185,129,0.1); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.25); }
+        .alert-info { background: rgba(59,130,246,0.1); color: #93c5fd; border: 1px solid rgba(59,130,246,0.25); }
+        .alert-warn { background: rgba(245,158,11,0.1); color: #fde68a; border: 1px solid rgba(245,158,11,0.25); }
+        .hidden { display: none !important; }
+
+        @media(max-width:900px) {
+            .sidebar { width: 180px; }
+            .g4 { grid-template-columns: repeat(2, 1fr); }
+            .g3 { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media(max-width:640px) {
+            .sidebar { display: none; }
+            .g4, .g3, .g2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- ═══════ SIDEBAR ═══════ -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="sidebar-logo-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <div>
+                <div class="sidebar-logo-text">INMOBASE</div>
+                <div class="sidebar-logo-sub">Panel Responsable</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Supervisión</div>
+            <button class="nav-btn active" data-panel="metricas" onclick="showPanel('metricas')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                Métricas generales
+            </button>
+            <button class="nav-btn" data-panel="comerciales" onclick="showPanel('comerciales')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Comerciales
+            </button>
+            <button class="nav-btn" data-panel="administracion" onclick="showPanel('administracion')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Administración
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <strong id="sb-user-name">Responsable</strong>
+                <span id="sb-user-email">—</span>
+            </div>
+            <button class="btn-logout" onclick="goToApp()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                Ir a la plataforma
+            </button>
+            <button class="btn-logout" onclick="doLogout()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Cerrar sesión
+            </button>
+        </div>
+    </aside>
+
+    <!-- ═══════ MAIN ═══════ -->
+    <div class="main-content">
+        <header class="topbar">
+            <span class="topbar-title" id="topbar-title">Métricas generales</span>
+            <div class="topbar-actions">
+                <span class="badge-resp">🛡 Responsable de Oficina</span>
+                <button class="btn-sm btn-blue" onclick="refreshAll()">
+                    <svg style="display:inline;vertical-align:middle;margin-right:4px" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Actualizar
+                </button>
+            </div>
+        </header>
+
+        <div class="tab-area">
+
+            <!-- ══════════════════════════════════════
+                 PANEL 1 — MÉTRICAS GENERALES
+            ══════════════════════════════════════ -->
+            <div id="panel-metricas" class="tab-panel active">
+                <div id="metricas-loading" class="empty-state"><div class="spinner" style="width:32px;height:32px;margin:0 auto 1rem"></div>Cargando datos...</div>
+                <div id="metricas-content" class="hidden">
+
+                    <!-- Filtro por mes/año -->
+                    <div id="metricas-filter-bar" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.25rem;background:var(--surface2);border-radius:0.75rem;padding:0.75rem 1rem">
+                        <span style="font-size:0.78rem;font-weight:600;color:var(--muted)">Filtrar por mes:</span>
+                        <select id="metricas-month" style="font-size:0.8rem;background:var(--surface);border:1px solid var(--border);color:var(--fg);border-radius:0.4rem;padding:0.3rem 0.5rem">
+                            <option value="">Todos</option>
+                            <option value="0">Enero</option><option value="1">Febrero</option>
+                            <option value="2">Marzo</option><option value="3">Abril</option>
+                            <option value="4">Mayo</option><option value="5">Junio</option>
+                            <option value="6">Julio</option><option value="7">Agosto</option>
+                            <option value="8">Septiembre</option><option value="9">Octubre</option>
+                            <option value="10">Noviembre</option><option value="11">Diciembre</option>
+                        </select>
+                        <select id="metricas-year" style="font-size:0.8rem;background:var(--surface);border:1px solid var(--border);color:var(--fg);border-radius:0.4rem;padding:0.3rem 0.5rem">
+                            <option value="">Año</option>
+                        </select>
+                        <button class="btn-sm btn-blue" onclick="applyMetricasFilter()">Aplicar</button>
+                        <button class="btn-ghost btn-sm" onclick="clearMetricasFilter()">Todos los datos</button>
+                        <span id="metricas-filter-badge" style="display:none;font-size:0.72rem;background:rgba(249,115,22,0.15);color:#f97316;border-radius:999px;padding:0.2rem 0.65rem;font-weight:600">Filtro activo</span>
+                    </div>
+
+                    <!-- KPIs Globales -->
+                    <div class="section-title">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        KPIs de la oficina
+                    </div>
+                    <div class="cards-grid g4" id="kpis-globales" style="margin-bottom:1.5rem"></div>
+
+                    <!-- Gráficas fila 1 -->
+                    <div class="cards-grid g2" style="margin-bottom:1.5rem">
+                        <div class="card">
+                            <div style="font-size:0.82rem;font-weight:600;margin-bottom:1rem">Actividad del equipo (captaciones vs compradores)</div>
+                            <canvas id="chart-actividad" height="110"></canvas>
+                        </div>
+                        <div class="card">
+                            <div style="font-size:0.82rem;font-weight:600;margin-bottom:1rem">Tasa de conversión por comercial</div>
+                            <canvas id="chart-conversion" height="110"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Tabla equipo -->
+                    <div class="section-title">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        Resumen del equipo
+                    </div>
+                    <div class="card" style="overflow-x:auto;margin-bottom:1.5rem">
+                        <table class="tbl" id="tabla-equipo">
+                            <thead><tr>
+                                <th>Comercial</th>
+                                <th>Compradores</th>
+                                <th>Particulares</th>
+                                <th>→ Cartera</th>
+                                <th>Autorizados</th>
+                                <th>Total Cartera</th>
+                                <th>Conversión</th>
+                                <th>Actualizado</th>
+                            </tr></thead>
+                            <tbody id="tabla-equipo-body"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Gráfica distribución estado -->
+                    <div class="cards-grid g2" style="margin-bottom:1.5rem">
+                        <div class="card">
+                            <div style="font-size:0.82rem;font-weight:600;margin-bottom:1rem">Distribución cartera por comercial</div>
+                            <canvas id="chart-cartera-dist" height="110"></canvas>
+                        </div>
+                        <div class="card">
+                            <div style="font-size:0.82rem;font-weight:600;margin-bottom:1rem">Comparativa mensual de captaciones</div>
+                            <canvas id="chart-monthly" height="110"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ══════════════════════════════════════
+                 PANEL 2 — COMERCIALES
+            ══════════════════════════════════════ -->
+            <div id="panel-comerciales" class="tab-panel">
+
+                <!-- Filtro temporal -->
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem">
+                    <div class="period-tabs" id="period-tabs">
+                        <button class="period-btn active" data-period="week" onclick="setPeriod('week')">Esta semana</button>
+                        <button class="period-btn" data-period="month" onclick="setPeriod('month')">Este mes</button>
+                        <button class="period-btn" data-period="quarter" onclick="setPeriod('quarter')">Trimestre</button>
+                        <button class="period-btn" data-period="year" onclick="setPeriod('year')">Año</button>
+                        <button class="period-btn" data-period="compare" onclick="setPeriod('compare')">Comparar</button>
+                    </div>
+                    <button class="btn-sm btn-blue" onclick="showPanel('administracion');openInviteModal()">+ Añadir comercial</button>
+                </div>
+
+                <!-- Comparador de meses (oculto por defecto) -->
+                <div id="compare-bar" class="compare-bar hidden">
+                    <label>Mes A:</label>
+                    <select id="cmp-month-a">
+                        <option value="0">Enero</option><option value="1">Febrero</option>
+                        <option value="2">Marzo</option><option value="3">Abril</option>
+                        <option value="4">Mayo</option><option value="5">Junio</option>
+                        <option value="6">Julio</option><option value="7">Agosto</option>
+                        <option value="8">Septiembre</option><option value="9">Octubre</option>
+                        <option value="10">Noviembre</option><option value="11">Diciembre</option>
+                    </select>
+                    <select id="cmp-year-a" style="width:80px"></select>
+                    <label style="margin-left:0.5rem">Mes B:</label>
+                    <select id="cmp-month-b">
+                        <option value="0">Enero</option><option value="1">Febrero</option>
+                        <option value="2">Marzo</option><option value="3">Abril</option>
+                        <option value="4">Mayo</option><option value="5">Junio</option>
+                        <option value="6">Julio</option><option value="7">Agosto</option>
+                        <option value="8">Septiembre</option><option value="9">Octubre</option>
+                        <option value="10">Noviembre</option><option value="11">Diciembre</option>
+                    </select>
+                    <select id="cmp-year-b" style="width:80px"></select>
+                    <button class="btn-sm btn-blue" onclick="renderComerciales()">Comparar</button>
+                </div>
+
+                <div id="comerciales-loading" class="empty-state"><div class="spinner" style="width:32px;height:32px;margin:0 auto 1rem"></div>Cargando comerciales...</div>
+                <div id="comerciales-list" class="hidden"></div>
+            </div>
+
+            <!-- ══════════════════════════════════════
+                 PANEL 3 — ADMINISTRACIÓN
+            ══════════════════════════════════════ -->
+            <div id="panel-administracion" class="tab-panel">
+
+                <div id="admin-alert" class="hidden"></div>
+
+                <!-- Usuarios activos -->
+                <div class="section-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    Usuarios con acceso
+                </div>
+                <div class="card" style="margin-bottom:1.5rem">
+                    <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;gap:0.5rem">
+                        <button class="btn-sm btn-blue" onclick="openInviteModal()">✉ Invitar nuevo usuario</button>
+                        <button class="btn-sm btn-ghost" onclick="loadAdminUsers()">↻ Refrescar</button>
+                    </div>
+                    <div id="users-list"><div class="empty-state" style="padding:1.5rem">Cargando usuarios...</div></div>
+                </div>
+
+                <!-- Invitaciones pendientes -->
+                <div class="section-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Invitaciones enviadas
+                </div>
+                <div class="card" style="margin-bottom:1.5rem">
+                    <div id="invites-list"><div style="color:var(--muted);font-size:0.82rem;padding:0.5rem">Sin invitaciones pendientes registradas.</div></div>
+                </div>
+
+                <!-- Acciones rápidas -->
+                <div class="section-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+                    Acciones del responsable
+                </div>
+                <div class="cards-grid g3" style="margin-bottom:1.5rem">
+                    <div class="card-sm" style="cursor:pointer;transition:border-color 0.2s" onmouseenter="this.style.borderColor='#3b82f6'" onmouseleave="this.style.borderColor='var(--border)'" onclick="openInviteModal()">
+                        <div style="font-size:1.35rem;margin-bottom:0.5rem">✉️</div>
+                        <div style="font-size:0.85rem;font-weight:600">Invitar usuario</div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin-top:0.2rem">Enviar enlace de acceso por email</div>
+                    </div>
+                    <div class="card-sm" style="cursor:pointer;transition:border-color 0.2s" onmouseenter="this.style.borderColor='#8b5cf6'" onmouseleave="this.style.borderColor='var(--border)'" onclick="openPromoteModal()">
+                        <div style="font-size:1.35rem;margin-bottom:0.5rem">🛡️</div>
+                        <div style="font-size:0.85rem;font-weight:600">Dar rol responsable</div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin-top:0.2rem">Promover un comercial a responsable</div>
+                    </div>
+                    <div class="card-sm" style="cursor:pointer;transition:border-color 0.2s" onmouseenter="this.style.borderColor='#f97316'" onmouseleave="this.style.borderColor='var(--border)'" onclick="openImpersonateModal()">
+                        <div style="font-size:1.35rem;margin-bottom:0.5rem">👁️</div>
+                        <div style="font-size:0.85rem;font-weight:600">Supervisar sesión</div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin-top:0.2rem">Ver la plataforma como otro usuario</div>
+                    </div>
+                    <div class="card-sm" style="cursor:pointer;transition:border-color 0.2s" onmouseenter="this.style.borderColor='#10b981'" onmouseleave="this.style.borderColor='var(--border)'" onclick="openExportModal()">
+                        <div style="font-size:1.35rem;margin-bottom:0.5rem">📊</div>
+                        <div style="font-size:0.85rem;font-weight:600">Exportar datos</div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin-top:0.2rem">Descargar informe del equipo en CSV</div>
+                    </div>
+                    <div class="card-sm" style="cursor:pointer;transition:border-color 0.2s" onmouseenter="this.style.borderColor='#ef4444'" onmouseleave="this.style.borderColor='var(--border)'" onclick="openRevokeModal()">
+                        <div style="font-size:1.35rem;margin-bottom:0.5rem">🚫</div>
+                        <div style="font-size:0.85rem;font-weight:600">Revocar acceso</div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin-top:0.2rem">Desactivar usuario de la plataforma</div>
+                    </div>
+                    <div class="card-sm" style="cursor:pointer;transition:border-color 0.2s" onmouseenter="this.style.borderColor='#64748b'" onmouseleave="this.style.borderColor='var(--border)'" onclick="goToApp()">
+                        <div style="font-size:1.35rem;margin-bottom:0.5rem">🖥️</div>
+                        <div style="font-size:0.85rem;font-weight:600">Ir a la plataforma</div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin-top:0.2rem">Volver al CRM completo</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div><!-- /tab-area -->
+    </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+<!-- ══════════════════════════════════════
+     MODALES
+══════════════════════════════════════ -->
+
+<!-- Modal Invitar usuario -->
+<div id="modal-invite" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="modal-title">✉ Invitar nuevo usuario</div>
+        <div id="invite-alert" class="hidden"></div>
+        <div class="form-group">
+            <label>Correo electrónico</label>
+            <input type="email" id="invite-email" placeholder="comercial@email.com">
+        </div>
+        <div class="form-group">
+            <label>Nombre (opcional)</label>
+            <input type="text" id="invite-name" placeholder="Nombre del comercial">
+        </div>
+        <div class="form-group">
+            <label>Contraseña temporal</label>
+            <input type="text" id="invite-password" placeholder="Mínimo 6 caracteres" value="">
+        </div>
+        <div class="alert alert-info" style="font-size:0.78rem">
+            Se creará la cuenta en Supabase Auth y el usuario podrá iniciar sesión directamente en el login de la plataforma.
+        </div>
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal('modal-invite')">Cancelar</button>
+            <button class="btn-sm btn-blue" onclick="doInviteUser()">Crear cuenta</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Promover responsable -->
+<div id="modal-promote" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="modal-title">🛡️ Dar rol de responsable</div>
+        <div id="promote-alert" class="hidden"></div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1.25rem">
+            Esto marcará al usuario como <strong style="color:#a78bfa">responsable</strong> en sus ajustes locales la próxima vez que inicie sesión. El acceso al Panel Supervisión se activará automáticamente.
+        </p>
+        <div class="form-group">
+            <label>Email del usuario a promover</label>
+            <select id="promote-email-select">
+                <option value="">— Selecciona un comercial —</option>
+            </select>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal('modal-promote')">Cancelar</button>
+            <button class="btn-sm btn-purple" onclick="doPromoteUser()">Dar rol responsable</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Supervisar sesión -->
+<div id="modal-impersonate" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="modal-title">👁️ Supervisar sesión de comercial</div>
+        <div id="impersonate-alert" class="hidden"></div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1.25rem">
+            Introduce las credenciales del comercial para ver la plataforma desde su perspectiva. Podrás salir en cualquier momento desde el banner de supervisión.
+        </p>
+        <div class="form-group">
+            <label>Email del comercial</label>
+            <select id="impersonate-email-select">
+                <option value="">— Selecciona un comercial —</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Contraseña del comercial</label>
+            <input type="password" id="impersonate-password" placeholder="••••••••">
+        </div>
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal('modal-impersonate')">Cancelar</button>
+            <button class="btn-sm" style="background:#f97316;color:#fff" onclick="doImpersonate()">Entrar como este usuario</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Revocar acceso -->
+<div id="modal-revoke" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="modal-title">🚫 Revocar acceso</div>
+        <div id="revoke-alert" class="hidden"></div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1.25rem">
+            Cerrar la sesión activa del usuario. El usuario no podrá acceder hasta que se le restaure el acceso o cambie su contraseña.
+        </p>
+        <div class="form-group">
+            <label>Email del usuario</label>
+            <select id="revoke-email-select">
+                <option value="">— Selecciona un usuario —</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Motivo (opcional)</label>
+            <textarea id="revoke-reason" rows="2" placeholder="Motivo de la revocación..." style="resize:none"></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal('modal-revoke')">Cancelar</button>
+            <button class="btn-sm btn-red" onclick="doRevokeAccess()">Revocar acceso</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Exportar -->
+<div id="modal-export" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="modal-title">📊 Exportar datos del equipo</div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1.25rem">Descarga las estadísticas del equipo en formato CSV.</p>
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal('modal-export')">Cancelar</button>
+            <button class="btn-sm btn-green" onclick="doExportCSV()">Descargar CSV</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal detalle comercial -->
+<div id="modal-comercial-detail" class="modal-overlay hidden">
+    <div class="modal-box" style="width:640px;max-height:85vh;overflow-y:auto">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
+            <div class="modal-title" id="detail-title" style="margin-bottom:0">Detalle</div>
+            <button class="btn-ghost" onclick="closeModal('modal-comercial-detail')">✕</button>
+        </div>
+        <div id="detail-content"></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supervisor.js"></script>
+</body>
+</html>
